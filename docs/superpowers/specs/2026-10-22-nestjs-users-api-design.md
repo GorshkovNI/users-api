@@ -28,6 +28,7 @@ refresh-токенов, профиль, список пользователей 
 | Документация | `@nestjs/swagger` + CLI-плагин |
 | Тесты | Jest + supertest |
 | Язык | TypeScript, `strict: true`, `any` запрещён правилом линтера |
+| Линтер и формат | oxlint с `--type-aware` (tsgolint) + oxfmt |
 
 ### Замечания по Fastify
 
