@@ -8,7 +8,7 @@ export function durationToSeconds(value: string): number {
   const match = DURATION.exec(value);
 
   if (!match) {
-    throw new Error(`Некорректная длительность: "${value}". Ожидается формат 15m, 2h, 30d.`);
+    throw new Error(`Invalid duration: "${value}". Expected format: 15m, 2h, 30d.`);
   }
 
   return Number(match[1]) * SECONDS_IN[match[2]];
@@ -21,7 +21,7 @@ export function durationToSeconds(value: string): number {
 export type Duration = `${number}${'s' | 'm' | 'h' | 'd'}`;
 
 const duration = z.custom<Duration>((value) => typeof value === 'string' && DURATION.test(value), {
-  message: 'ожидается формат 15m, 2h, 30d',
+  message: 'expected format 15m, 2h, 30d',
 });
 
 export const envSchema = z
@@ -35,8 +35,8 @@ export const envSchema = z
     DATABASE_PASSWORD: z.string().min(1),
     DATABASE_NAME: z.string().min(1),
 
-    JWT_ACCESS_SECRET: z.string().min(32, 'минимум 32 символа'),
-    JWT_REFRESH_SECRET: z.string().min(32, 'минимум 32 символа'),
+    JWT_ACCESS_SECRET: z.string().min(32, 'at least 32 characters'),
+    JWT_REFRESH_SECRET: z.string().min(32, 'at least 32 characters'),
     JWT_ACCESS_EXPIRES_IN: duration,
     JWT_REFRESH_EXPIRES_IN: duration,
 
@@ -49,7 +49,7 @@ export const envSchema = z
     ADMIN_PASSWORD: z.string().min(8),
   })
   .refine((env) => env.JWT_ACCESS_SECRET !== env.JWT_REFRESH_SECRET, {
-    message: 'JWT_ACCESS_SECRET и JWT_REFRESH_SECRET должны быть разными',
+    message: 'JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ',
     path: ['JWT_REFRESH_SECRET'],
   });
 
@@ -62,10 +62,10 @@ export function validateEnv(raw: Record<string, unknown>): Env {
 
   if (!parsed.success) {
     const details = parsed.error.issues
-      .map((issue) => `  ${issue.path.join('.') || '(корень)'}: ${issue.message}`)
+      .map((issue) => `  ${issue.path.join('.') || '(root)'}: ${issue.message}`)
       .join('\n');
 
-    throw new Error(`Некорректные переменные окружения:\n${details}`);
+    throw new Error(`Incorrect environment variables:\n${details}`);
   }
 
   cached = parsed.data;

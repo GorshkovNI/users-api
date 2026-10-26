@@ -37,7 +37,7 @@ describe('validateEnv', () => {
   it('падает, если секреты access и refresh совпадают', () => {
     expect(() =>
       validateEnv({ ...validEnv, JWT_REFRESH_SECRET: validEnv.JWT_ACCESS_SECRET }),
-    ).toThrow(/разными/);
+    ).toThrow(/must differ/);
   });
 
   it('падает на неверном формате срока жизни токена', () => {
