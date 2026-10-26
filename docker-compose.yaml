@@ -8,11 +8,11 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: users_api
     ports:
-      - "5432:5432"
+      - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d users_api -h 127.0.0.1"]
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d users_api -h 127.0.0.1']
       interval: 5s
       timeout: 5s
       retries: 5
@@ -26,11 +26,11 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: users_api_test
     ports:
-      - "5433:5432"
+      - '5433:5432'
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d users_api_test -h 127.0.0.1"]
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d users_api_test -h 127.0.0.1']
       interval: 5s
       timeout: 5s
       retries: 5
@@ -39,9 +39,9 @@ services:
     container_name: users_api_redis
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - '6379:6379'
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
       timeout: 5s
       retries: 5
