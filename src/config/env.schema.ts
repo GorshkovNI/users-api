@@ -15,8 +15,8 @@ export function durationToSeconds(value: string): number {
 }
 
 /**
- * Тип-шаблон, а не просто string: @nestjs/jwt принимает в expiresIn
- * `ms.StringValue | number` и обычную строку отвергает по типам.
+ * A template type, not a plain string: @nestjs/jwt accepts `ms.StringValue | number`
+ * in expiresIn and rejects an arbitrary string at the type level.
  */
 export type Duration = `${number}${'s' | 'm' | 'h' | 'd'}`;
 
@@ -72,10 +72,11 @@ export function validateEnv(raw: Record<string, unknown>): Env {
 
   return parsed.data;
 }
+
 /**
- * Единственная точка чтения process.env во всём приложении.
- * Скрипты (миграции, сид) вызывают её напрямую, модули Nest получают
- * значения через ConfigModule.
+ * The only place in the application that reads process.env.
+ * Scripts (migrations, seed) call it directly; Nest modules receive
+ * the values through ConfigModule.
  */
 export function env(): Env {
   return cached ?? validateEnv(process.env);
