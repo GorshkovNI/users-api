@@ -19,7 +19,11 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "lint:fix": "oxlint --type-aware --fix",
-    "format:check": "oxfmt --check"
+    "format:check": "oxfmt --check",
+    "migrate:latest": "ts-node src/database/migrate.ts latest",
+    "migrate:down": "ts-node src/database/migrate.ts down",
+    "migrate:test": "cross-env NODE_ENV=test npm run migrate:latest",
+    "migrate:create": "node scripts/create-migration.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
