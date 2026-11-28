@@ -22,7 +22,7 @@ export class RegisterDto {
   @Max(120)
   age!: number;
 
-  @ApiPropertyOptional({ example: 'I like ...', maxLength: 1000 })
+  @ApiPropertyOptional({ example: 'I like ...', maxLength: 1000, default: '' })
   @IsOptional()
   @IsString()
   @MaxLength(1000)

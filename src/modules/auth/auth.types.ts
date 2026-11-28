@@ -35,3 +35,11 @@ export interface TokenSubject {
   login: string;
   role: UserRole;
 }
+
+export interface AuthenticatedUser {
+  id: string;
+  login: string;
+  role: UserRole;
+  sid: string;
+  jti: string;
+}
