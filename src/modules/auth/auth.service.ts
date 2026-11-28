@@ -1,0 +1,72 @@
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { RefreshTokenRepository } from '../sessions/refresh-token.repository';
+import { UsersRepository } from '../users/users.repository';
+import type { TokenPair, TokenSubject } from './auth.types';
+import type { UserRow } from '../../database/database.types';
+import { TokenService } from './token.service';
+import * as argon2 from 'argon2';
+
+export type RegisterInput = {
+  login: string;
+  password: string;
+  email: string;
+  age: number;
+  about?: string;
+};
+
+export type LoginInput = {
+  login: string;
+  password: string;
+};
+
+const INVALID_CREDENTIALS = 'Invalid login or password';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly users: UsersRepository,
+    private readonly refreshTokens: RefreshTokenRepository,
+    private readonly tokens: TokenService,
+  ) {}
+
+  async register(input: RegisterInput): Promise<TokenPair> {
+    if (await this.users.existsByLoginOrEmail(input.login, input.email)) {
+      throw new ConflictException('User with this login or email already exists');
+    }
+
+    const user = await this.users.create({
+      login: input.login,
+      email: input.email,
+      passwordHash: await argon2.hash(input.password),
+      age: input.age,
+      about: input.about,
+    });
+
+    return this.startSession(user);
+  }
+
+  async login(input: LoginInput): Promise<TokenPair> {
+    const user = await this.users.findByLogin(input.login);
+
+    if (!user || !(await argon2.verify(user.password_hash, input.password))) {
+      throw new UnauthorizedException(INVALID_CREDENTIALS);
+    }
+
+    return this.startSession(user);
+  }
+
+  async startSession(user: UserRow): Promise<TokenPair> {
+    const subject: TokenSubject = { id: user.id, login: user.login, role: user.role };
+    const issued = await this.tokens.issuePair(subject);
+
+    await this.refreshTokens.insert({
+      userId: user.id,
+      sessionId: issued.sessionId,
+      jti: issued.refreshJti,
+      tokenHash: issued.refreshTokenHash,
+      expiresAt: issued.refreshExpiresAt,
+    });
+
+    return { access_token: issued.access_token, refresh_token: issued.refresh_token };
+  }
+}

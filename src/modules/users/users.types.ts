@@ -5,7 +5,7 @@ export interface CreateUserData {
   email: string;
   passwordHash: string;
   age: number;
-  about: string;
+  about?: string;
 }
 
 export interface UpdateUserData {
