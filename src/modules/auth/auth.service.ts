@@ -1,10 +1,11 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { RefreshTokenRepository } from '../sessions/refresh-token.repository';
 import { UsersRepository } from '../users/users.repository';
-import type { TokenPair, TokenSubject } from './auth.types';
+import type { AuthenticatedUser, RefreshPayload, TokenPair, TokenSubject } from './auth.types';
 import type { UserRow } from '../../database/database.types';
 import { TokenService } from './token.service';
 import * as argon2 from 'argon2';
+import { SessionsService } from '../sessions/sessions.service';
 
 export type RegisterInput = {
   login: string;
@@ -20,6 +21,7 @@ export type LoginInput = {
 };
 
 const INVALID_CREDENTIALS = 'Invalid login or password';
+const INVALID_REFRESH = 'Refresh token is invalid, expired or already used';
 
 @Injectable()
 export class AuthService {
@@ -27,6 +29,7 @@ export class AuthService {
     private readonly users: UsersRepository,
     private readonly refreshTokens: RefreshTokenRepository,
     private readonly tokens: TokenService,
+    private readonly sessions: SessionsService,
   ) {}
 
   async register(input: RegisterInput): Promise<TokenPair> {
@@ -68,5 +71,58 @@ export class AuthService {
     });
 
     return { access_token: issued.access_token, refresh_token: issued.refresh_token };
+  }
+
+  async refresh(refreshToken: string): Promise<TokenPair> {
+    let payload: RefreshPayload;
+
+    try {
+      payload = await this.tokens.verifyRefresh(refreshToken);
+    } catch {
+      throw new UnauthorizedException(INVALID_REFRESH);
+    }
+
+    const stored = await this.refreshTokens.findByJti(payload.jti);
+
+    if (!stored) {
+      throw new UnauthorizedException(INVALID_REFRESH);
+    }
+
+    if (stored.revoked_at !== null) {
+      await this.sessions.revokeSession(stored.session_id);
+      throw new UnauthorizedException(INVALID_REFRESH);
+    }
+
+    if (stored.token_hash !== this.tokens.hash(refreshToken)) {
+      throw new UnauthorizedException(INVALID_REFRESH);
+    }
+
+    const user = await this.users.findById(payload.sub);
+
+    if (!user) {
+      throw new UnauthorizedException(INVALID_REFRESH);
+    }
+
+    const subject: TokenSubject = { id: user.id, login: user.login, role: user.role };
+    const issued = await this.tokens.issuePair(subject, stored.session_id);
+
+    const rotated = await this.refreshTokens.rotate(stored.jti, {
+      userId: user.id,
+      sessionId: issued.sessionId,
+      jti: issued.refreshJti,
+      tokenHash: issued.refreshTokenHash,
+      expiresAt: issued.refreshExpiresAt,
+    });
+
+    if (!rotated) {
+      await this.sessions.revokeSession(stored.session_id);
+      throw new UnauthorizedException(INVALID_REFRESH);
+    }
+
+    return { access_token: issued.access_token, refresh_token: issued.refresh_token };
+  }
+
+  async logout(user: AuthenticatedUser): Promise<void> {
+    await this.sessions.revokeSession(user.sid);
   }
 }

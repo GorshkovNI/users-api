@@ -1,4 +1,4 @@
-import { Inject } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Kysely, sql } from 'kysely';
 import { KYSELY } from '../../database/database.module';
 import type { DB, RefreshTokenRow } from '../../database/database.types';
@@ -11,6 +11,7 @@ export type NewRefreshToken = {
   expiresAt: Date;
 };
 
+@Injectable()
 export class RefreshTokenRepository {
   constructor(@Inject(KYSELY) private readonly db: Kysely<DB>) {}
 
