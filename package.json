@@ -26,6 +26,7 @@
     "migrate:create": "node scripts/create-migration.js"
   },
   "dependencies": {
+    "@fastify/static": "^10.1.12",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.0.1",
