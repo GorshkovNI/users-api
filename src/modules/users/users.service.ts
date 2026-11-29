@@ -1,13 +1,19 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { UsersRepository } from './users.repository';
 import { toUserProfile } from './users.mapper';
 import type { UserProfileDto } from './dto/user-profile.dto';
-import { ListUsersParams } from './users.types';
+import { ListUsersParams, UpdateUserData } from './users.types';
 import { PaginatedUsersDto } from './dto/paginated-users.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
+import * as argon2 from 'argon2';
+import { SessionsService } from '../sessions/sessions.service';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly users: UsersRepository) {}
+  constructor(
+    private readonly users: UsersRepository,
+    private readonly sessions: SessionsService,
+  ) {}
 
   async getProfile(id: string): Promise<UserProfileDto> {
     const user = await this.users.findById(id);
@@ -29,5 +35,45 @@ export class UsersService {
       limit: params.limit,
       totalPages: Math.ceil(total / params.limit),
     };
+  }
+
+  async updateProfile(id: string, dto: UpdateProfileDto): Promise<UserProfileDto> {
+    const user = await this.users.findById(id);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const data: UpdateUserData = { email: dto.email, age: dto.age, about: dto.about };
+
+    if (dto.password !== undefined) {
+      if (!(await argon2.verify(user.password_hash, dto.currentPassword ?? ''))) {
+        throw new UnauthorizedException('Current password is wrong');
+      }
+
+      data.passwordHash = await argon2.hash(dto.password);
+    }
+
+    const updated = await this.users.update(id, data);
+
+    if (!updated) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (data.passwordHash !== undefined) {
+      await this.sessions.revokeAllForUsers(id);
+    }
+
+    return toUserProfile(updated);
+  }
+
+  async deleteProfile(id: string): Promise<void> {
+    const deleted = await this.users.softDelete(id);
+
+    if (!deleted) {
+      throw new NotFoundException('User not found');
+    }
+
+    await this.sessions.revokeAllForUsers(id);
   }
 }
