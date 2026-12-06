@@ -6,6 +6,7 @@ export interface CreateUserData {
   passwordHash: string;
   age: number;
   about?: string;
+  role?: UserRole;
 }
 
 export interface UpdateUserData {

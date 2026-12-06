@@ -49,6 +49,7 @@ export class UsersRepository {
         password_hash: data.passwordHash,
         age: data.age,
         about: data.about,
+        role: data.role,
       })
       .returningAll()
       .executeTakeFirstOrThrow();

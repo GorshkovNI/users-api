@@ -1,6 +1,13 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { appConfig, databaseConfig, jwtConfig, redisConfig, validateEnv } from './config';
+import {
+  adminConfig,
+  appConfig,
+  databaseConfig,
+  jwtConfig,
+  redisConfig,
+  validateEnv,
+} from './config';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
@@ -11,7 +18,7 @@ import { UsersModule } from './modules/users/users.module';
       isGlobal: true,
       cache: true,
       envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
-      load: [appConfig, databaseConfig, jwtConfig, redisConfig],
+      load: [adminConfig, appConfig, databaseConfig, jwtConfig, redisConfig],
       validate: validateEnv,
     }),
     DatabaseModule,
