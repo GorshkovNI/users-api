@@ -7,6 +7,7 @@ import { PaginatedUsersDto } from './dto/paginated-users.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import * as argon2 from 'argon2';
 import { SessionsService } from '../sessions/sessions.service';
+import { AdminUpdateUserDto } from '../auth/dto/admin-update-user.dto';
 
 @Injectable()
 export class UsersService {
@@ -68,6 +69,35 @@ export class UsersService {
   }
 
   async deleteProfile(id: string): Promise<void> {
+    const deleted = await this.users.softDelete(id);
+
+    if (!deleted) {
+      throw new NotFoundException('User not found');
+    }
+
+    await this.sessions.revokeAllForUsers(id);
+  }
+
+  async updateUser(id: string, dto: AdminUpdateUserDto): Promise<UserProfileDto> {
+    const updated = await this.users.update(id, {
+      email: dto.email,
+      age: dto.age,
+      about: dto.about,
+      role: dto.role,
+    });
+
+    if (!updated) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (dto.role !== undefined) {
+      await this.sessions.revokeAllForUsers(id);
+    }
+
+    return toUserProfile(updated);
+  }
+
+  async deleteUser(id: string): Promise<void> {
     const deleted = await this.users.softDelete(id);
 
     if (!deleted) {

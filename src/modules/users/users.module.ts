@@ -4,10 +4,11 @@ import { UsersService } from './users.service';
 import { ProfileController } from './profile.controller';
 import { UsersController } from './users.controller';
 import { SessionsModule } from '../sessions/sessions.module';
+import { RolesGuard } from '../auth/guards/roles.guard';
 
 @Module({
   controllers: [ProfileController, UsersController],
-  providers: [UsersRepository, UsersService],
+  providers: [UsersRepository, UsersService, RolesGuard],
   exports: [UsersRepository],
   imports: [SessionsModule],
 })
