@@ -5,15 +5,16 @@ import type { UserProfileDto } from './dto/user-profile.dto';
 import { ListUsersParams, UpdateUserData } from './users.types';
 import { PaginatedUsersDto } from './dto/paginated-users.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
-import * as argon2 from 'argon2';
 import { SessionsService } from '../sessions/sessions.service';
 import { AdminUpdateUserDto } from '../auth/dto/admin-update-user.dto';
+import { PasswordHasher } from './password.hasher';
 
 @Injectable()
 export class UsersService {
   constructor(
     private readonly users: UsersRepository,
     private readonly sessions: SessionsService,
+    private readonly passwordHasher: PasswordHasher,
   ) {}
 
   async getProfile(id: string): Promise<UserProfileDto> {
@@ -48,11 +49,11 @@ export class UsersService {
     const data: UpdateUserData = { email: dto.email, age: dto.age, about: dto.about };
 
     if (dto.password !== undefined) {
-      if (!(await argon2.verify(user.password_hash, dto.currentPassword ?? ''))) {
+      if (!(await this.passwordHasher.verify(user.password_hash, dto.currentPassword ?? ''))) {
         throw new UnauthorizedException('Current password is wrong');
       }
 
-      data.passwordHash = await argon2.hash(dto.password);
+      data.passwordHash = await this.passwordHasher.hash(dto.password);
     }
 
     const updated = await this.users.update(id, data);

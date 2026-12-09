@@ -6,11 +6,12 @@ import { UsersController } from './users.controller';
 import { SessionsModule } from '../sessions/sessions.module';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AdminSeeder } from './admin.seeder';
+import { PasswordHasher } from './password.hasher';
 
 @Module({
   controllers: [ProfileController, UsersController],
-  providers: [UsersRepository, UsersService, RolesGuard, AdminSeeder],
-  exports: [UsersRepository],
+  providers: [UsersRepository, UsersService, RolesGuard, AdminSeeder, PasswordHasher],
+  exports: [UsersRepository, PasswordHasher],
   imports: [SessionsModule],
 })
 export class UsersModule {}

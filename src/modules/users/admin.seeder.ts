@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/comm
 import { UsersRepository } from './users.repository';
 import { adminConfig } from '../../config';
 import type { ConfigType } from '@nestjs/config';
-import * as argon2 from 'argon2';
+import { PasswordHasher } from './password.hasher';
 
 const SEED_ADMIN_AGE = 14;
 
@@ -12,6 +12,7 @@ export class AdminSeeder implements OnApplicationBootstrap {
 
   constructor(
     private readonly users: UsersRepository,
+    private readonly passwordHasher: PasswordHasher,
     @Inject(adminConfig.KEY) private readonly config: ConfigType<typeof adminConfig>,
   ) {}
 
@@ -25,7 +26,7 @@ export class AdminSeeder implements OnApplicationBootstrap {
     await this.users.create({
       login: this.config.login,
       email: this.config.email,
-      passwordHash: await argon2.hash(this.config.password),
+      passwordHash: await this.passwordHasher.hash(this.config.password),
       age: SEED_ADMIN_AGE,
       about: 'Seeded administrator account',
       role: 'admin',

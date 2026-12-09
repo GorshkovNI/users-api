@@ -4,8 +4,8 @@ import { UsersRepository } from '../users/users.repository';
 import type { AuthenticatedUser, RefreshPayload, TokenPair, TokenSubject } from './auth.types';
 import type { UserRow } from '../../database/database.types';
 import { TokenService } from './token.service';
-import * as argon2 from 'argon2';
 import { SessionsService } from '../sessions/sessions.service';
+import { PasswordHasher } from '../users/password.hasher';
 
 export type RegisterInput = {
   login: string;
@@ -30,6 +30,7 @@ export class AuthService {
     private readonly refreshTokens: RefreshTokenRepository,
     private readonly tokens: TokenService,
     private readonly sessions: SessionsService,
+    private readonly passwordHasher: PasswordHasher,
   ) {}
 
   async register(input: RegisterInput): Promise<TokenPair> {
@@ -40,7 +41,7 @@ export class AuthService {
     const user = await this.users.create({
       login: input.login,
       email: input.email,
-      passwordHash: await argon2.hash(input.password),
+      passwordHash: await this.passwordHasher.hash(input.password),
       age: input.age,
       about: input.about,
     });
@@ -51,7 +52,7 @@ export class AuthService {
   async login(input: LoginInput): Promise<TokenPair> {
     const user = await this.users.findByLogin(input.login);
 
-    if (!user || !(await argon2.verify(user.password_hash, input.password))) {
+    if (!user || !(await this.passwordHasher.verify(user.password_hash, input.password))) {
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
 
