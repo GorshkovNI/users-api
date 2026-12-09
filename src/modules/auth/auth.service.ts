@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { RefreshTokenRepository } from '../sessions/refresh-token.repository';
 import { UsersRepository } from '../users/users.repository';
 import type { AuthenticatedUser, RefreshPayload, TokenPair, TokenSubject } from './auth.types';
@@ -23,6 +23,7 @@ export type LoginInput = {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   constructor(
     private readonly users: UsersRepository,
     private readonly refreshTokens: RefreshTokenRepository,
@@ -43,6 +44,7 @@ export class AuthService {
       age: input.age,
       about: input.about,
     });
+    this.logger.log(`User registered: userId=${user.id}`);
 
     return this.startSession(user);
   }
@@ -75,7 +77,7 @@ export class AuthService {
       await this.sessions.revokeSession(issued.sessionId);
       throw new UnauthorizedException(AUTH_ERRORS.userChanged);
     }
-
+    this.logger.log(`Session started: userId=${user.id} sid=${issued.sessionId}`);
     return { access_token: issued.access_token, refresh_token: issued.refresh_token };
   }
 
@@ -95,6 +97,9 @@ export class AuthService {
     }
 
     if (stored.revoked_at !== null) {
+      this.logger.warn(
+        `Refresh token reuse detected: userId=${stored.user_id} sid=${stored.session_id}`,
+      );
       await this.sessions.revokeSession(stored.session_id);
       throw new UnauthorizedException(AUTH_ERRORS.invalidRefresh);
     }
