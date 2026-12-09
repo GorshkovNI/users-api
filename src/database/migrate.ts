@@ -2,11 +2,11 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as dotenv from 'dotenv';
 import { FileMigrationProvider, Migrator, type MigrationResultSet } from 'kysely';
-import { env } from '../config';
+import { env, envFilePath } from '../config';
 import { createKysely } from './database.module';
 
 // Before any call to env(): the config reads process.env lazily, inside main().
-dotenv.config({ path: process.env.NODE_ENV === 'test' ? '.env.test' : '.env' });
+dotenv.config({ path: envFilePath() });
 
 async function main(): Promise<void> {
   const e = env();

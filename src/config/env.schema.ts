@@ -73,11 +73,10 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   return parsed.data;
 }
 
-/**
- * The only place in the application that reads process.env.
- * Scripts (migrations, seed) call it directly; Nest modules receive
- * the values through ConfigModule.
- */
 export function env(): Env {
   return cached ?? validateEnv(process.env);
+}
+
+export function envFilePath(): string {
+  return process.env.NODE_ENV === 'test' ? '.env.test' : '.env';
 }

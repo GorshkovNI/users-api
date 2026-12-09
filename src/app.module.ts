@@ -4,6 +4,7 @@ import {
   adminConfig,
   appConfig,
   databaseConfig,
+  envFilePath,
   jwtConfig,
   redisConfig,
   validateEnv,
@@ -17,7 +18,7 @@ import { UsersModule } from './modules/users/users.module';
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
-      envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
+      envFilePath: envFilePath(),
       load: [adminConfig, appConfig, databaseConfig, jwtConfig, redisConfig],
       validate: validateEnv,
     }),
