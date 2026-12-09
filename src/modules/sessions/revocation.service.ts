@@ -41,6 +41,11 @@ export class RevocationService {
     const [token, session] = await this.redis.mget([`denylist:${jti}`, `revoked-session:${sid}`]);
     return !!token || !!session;
   }
+
+  async isSessionRevoked(sid: string): Promise<boolean> {
+    return (await this.redis.get(`revoked-session:${sid}`)) === '1';
+  }
+
   async flushAll(): Promise<void> {
     await this.redis.flushdb();
   }

@@ -49,6 +49,13 @@ describe('RevocationService', () => {
     await expect(service.isRevoked('любой-jti', 'sid-3')).resolves.toBe(false);
   });
 
+  it('проверяет отзыв сессии без jti', async () => {
+    await service.denySessions(['sid-1']);
+
+    await expect(service.isSessionRevoked('sid-1')).resolves.toBe(true);
+    await expect(service.isSessionRevoked('sid-2')).resolves.toBe(false);
+  });
+
   it('на пустом списке сессий ничего не делает', async () => {
     await expect(service.denySessions([])).resolves.toBeUndefined();
   });

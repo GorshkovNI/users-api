@@ -10,13 +10,17 @@ export class SessionsService {
   ) {}
 
   async revokeSession(sessionId: string): Promise<void> {
-    await this.refreshTokens.revokeSession(sessionId);
     await this.revocation.denySessions([sessionId]);
+    await this.refreshTokens.revokeSession(sessionId);
   }
 
   async revokeAllForUsers(userId: string): Promise<void> {
     const sessionsIds = await this.refreshTokens.findActiveSessionsIds(userId);
-    await this.refreshTokens.revokeAllForUser(userId);
     await this.revocation.denySessions(sessionsIds);
+    await this.refreshTokens.revokeAllForUser(userId);
+  }
+
+  isRevoked(sessionId: string): Promise<boolean> {
+    return this.revocation.isSessionRevoked(sessionId);
   }
 }

@@ -115,7 +115,7 @@ export class AuthService {
       expiresAt: issued.refreshExpiresAt,
     });
 
-    if (!rotated) {
+    if (!rotated || (await this.sessions.isRevoked(stored.session_id))) {
       await this.sessions.revokeSession(stored.session_id);
       throw new UnauthorizedException(INVALID_REFRESH);
     }
