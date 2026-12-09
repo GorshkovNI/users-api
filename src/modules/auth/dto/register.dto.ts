@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min } from 'class-validator';
+import { IsEmail, IsInt, IsString, Length, Max, MaxLength, Min } from 'class-validator';
+import { IsOptionalNotNull } from '../../../common/decorators/is-optional-not-null';
 
 export class RegisterDto {
   @ApiProperty({ example: 'vasya', minLength: 3, maxLength: 20 })
@@ -23,7 +24,7 @@ export class RegisterDto {
   age!: number;
 
   @ApiPropertyOptional({ example: 'I like ...', maxLength: 1000, default: '' })
-  @IsOptional()
+  @IsOptionalNotNull()
   @IsString()
   @MaxLength(1000)
   about?: string;

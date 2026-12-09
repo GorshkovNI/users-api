@@ -87,6 +87,10 @@ describe('Auth (e2e)', () => {
       expect(response.body.message).toContain('property role should not exist');
     });
 
+    it('отвечает 400 на null в необязательном about', async () => {
+      await register({ ...USER, about: null }).expect(400);
+    });
+
     it('отвечает 400 на возраст вне допустимого диапазона', async () => {
       await register({ ...USER, age: 13 }).expect(400);
       await register({ ...USER, age: 121 }).expect(400);

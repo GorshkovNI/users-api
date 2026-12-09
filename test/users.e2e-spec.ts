@@ -193,6 +193,25 @@ describe('Users (e2e)', () => {
         .expect(400);
     });
 
+    it('отвечает 400 на null в необязательном поле, а не 500', async () => {
+      const pair = await signUp('alpha');
+
+      for (const body of [{ email: null }, { age: null }, { about: null }, { password: null }]) {
+        await http()
+          .patch('/profile/my')
+          .set('Authorization', auth(pair.access_token))
+          .send(body)
+          .expect(400);
+      }
+
+      const profile = await http()
+        .get('/profile/my')
+        .set('Authorization', auth(pair.access_token))
+        .expect(200);
+
+      expect(profile.body.age).toBe(25);
+    });
+
     it('требует текущий пароль для смены пароля', async () => {
       const pair = await signUp('alpha');
 
@@ -299,6 +318,20 @@ describe('Users (e2e)', () => {
 
       expect(response.body.age).toBe(40);
       expect(response.body.about).toBe('edited by admin');
+    });
+
+    it('отвечают 400 на null в необязательном поле', async () => {
+      const admin = await signUpAdmin('root');
+      await signUp('alpha');
+      const victimId = await idOf(admin.access_token, 'alpha');
+
+      for (const body of [{ email: null }, { age: null }, { about: null }, { role: null }]) {
+        await http()
+          .patch(`/users/${victimId}`)
+          .set('Authorization', auth(admin.access_token))
+          .send(body)
+          .expect(400);
+      }
     });
 
     it('позволяют админу удалить пользователя', async () => {
