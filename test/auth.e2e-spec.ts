@@ -69,6 +69,30 @@ describe('Auth (e2e)', () => {
       await register({ ...USER, login: 'another' }).expect(409);
     });
 
+    it('считает email без учёта регистра и пробелов по краям', async () => {
+      await register({ ...USER, email: '  Vasya@Example.COM ' }).expect(201);
+
+      await register({ ...USER, login: 'another' }).expect(409);
+    });
+
+    it('хранит email в нижнем регистре', async () => {
+      const { body } = await register({ ...USER, email: 'Vasya@Example.COM' }).expect(201);
+
+      const profile = await http()
+        .get('/profile/my')
+        .set('Authorization', `Bearer ${body.access_token}`)
+        .expect(200);
+
+      expect(profile.body.email).toBe('vasya@example.com');
+    });
+
+    it('не меняет регистр пароля', async () => {
+      await register({ ...USER, password: 'MiXeD-Case-Pass' }).expect(201);
+
+      await login(USER.login, 'mixed-case-pass').expect(401);
+      await login(USER.login, 'MiXeD-Case-Pass').expect(200);
+    });
+
     it('отвечает 400 и перечисляет все нарушения', async () => {
       const response = await register({
         login: 'a',
