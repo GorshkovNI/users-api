@@ -1,98 +1,218 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Users API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+REST API для регистрации и управления пользователями: JWT-сессии с ротацией refresh-токенов,
+поиск и пагинация, мягкое удаление, разделение прав по ролям.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Стек
 
-## Description
+| | |
+|---|---|
+| Фреймворк | NestJS 11 на Fastify |
+| База данных | PostgreSQL 17 + Kysely (запросы и миграции) |
+| Хранилище отзывов | Redis 7 |
+| Валидация | zod (переменные окружения), class-validator (тела запросов) |
+| Пароли | argon2id |
+| Документация | Swagger (OpenAPI 3) |
+| Тесты | Jest + supertest |
+| Линтер и форматтер | oxlint (с проверкой типов) + oxfmt |
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+## Быстрый старт
 
 ```bash
-$ npm install
+# 1. зависимости
+npm ci
+
+# 2. инфраструктура: postgres, тестовый postgres, redis
+docker compose up -d
+
+# 3. переменные окружения
+cp .env.example .env
+# и заменить JWT_ACCESS_SECRET и JWT_REFRESH_SECRET на свои:
+#   openssl rand -hex 32
+
+# 4. миграции
+npm run migrate:latest
+
+# 5. запуск
+npm run start:dev
 ```
 
-## Compile and run the project
+Приложение поднимется на `http://localhost:3000`, документация — на
+`http://localhost:3000/docs`, спецификация OpenAPI — на `/docs-json`.
+
+При первом старте создаётся администратор из `ADMIN_LOGIN` / `ADMIN_PASSWORD`.
+Повторный запуск его не дублирует.
+
+## Переменные окружения
+
+Все перечислены в `.env.example`. Приложение проверяет их через zod при старте: при нехватке
+или некорректном значении процесс завершается с перечнем проблем, а не падает потом в рантайме.
+
+| Переменная | Назначение |
+|---|---|
+| `NODE_ENV` | `development` / `test` / `production`; определяет, какой `.env` читать |
+| `PORT` | порт HTTP-сервера |
+| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_NAME` | подключение к PostgreSQL |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | минимум 32 символа, **обязаны различаться** |
+| `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN` | срок жизни в формате `15m`, `2h`, `30d` |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_DB` | подключение к Redis |
+| `ADMIN_LOGIN`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | учётные данные администратора, создаваемого при первом старте |
+
+`process.env` читается только в `src/config`. Остальной код получает конфигурацию через DI.
+
+`.env` в репозиторий не попадает. `.env.test` отслеживается намеренно: в нём только заглушки
+для локальной тестовой базы, и благодаря ему тесты запускаются сразу после клонирования.
+
+## Миграции
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm run migrate:latest          # накатить все
+npm run migrate:down            # откатить последнюю
+npm run migrate:test            # накатить на тестовую БД
+npm run migrate:create -- add_something   # создать файл новой миграции
 ```
 
-## Run tests
+Схема меняется только миграциями, автосинхронизация не используется. Применённые миграции
+Kysely хранит в таблице `kysely_migration`; файлы упорядочены по имени (`001_`, `002_`, …)
+и после применения не редактируются.
+
+## Маршруты
+
+| Метод | Путь | Доступ | Назначение |
+|---|---|---|---|
+| `POST` | `/auth/register` | все | регистрация, возвращает пару токенов |
+| `POST` | `/auth/login` | все | вход по логину и паролю |
+| `POST` | `/auth/refresh` | все | обмен refresh-токена на новую пару |
+| `POST` | `/auth/logout` | авторизованные | завершение текущей сессии |
+| `GET` | `/profile/my` | авторизованные | свой профиль |
+| `PATCH` | `/profile/my` | авторизованные | изменение своего профиля |
+| `DELETE` | `/profile/my` | авторизованные | мягкое удаление своего аккаунта |
+| `GET` | `/users` | авторизованные | список: `page`, `limit` (до 100), `login` — поиск по вхождению |
+| `PATCH` | `/users/:id` | `admin` | изменение любого пользователя, включая роль |
+| `DELETE` | `/users/:id` | `admin` | мягкое удаление любого пользователя |
+
+Все маршруты закрыты по умолчанию: глобальный `JwtAuthGuard` требует access-токен, а публичные
+ручки помечены декоратором `@Public()`. Забыть защиту на новом маршруте нельзя — её нужно
+снимать осознанно.
+
+## Тесты
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm test          # модульные: схема окружения, фильтр ошибок, токены, Redis, гонки отзыва сессий
+npm run test:e2e  # сквозные: поднимают приложение целиком и ходят по HTTP
 ```
 
-## Deployment
+Сквозные тесты используют отдельную базу (`postgres_test`, порт 5433) и отдельную базу Redis.
+Миграции на неё накатываются автоматически перед запуском. Выполняются в один процесс:
+база общая, параллельный прогон её портит.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Проверки
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run lint          # oxlint с анализом типов
+npm run format:check  # oxfmt
+npx tsc --noEmit      # типы
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Решения, принятые по ходу
 
-## Resources
+**Ротация refresh-токенов.** Обмен отзывает предъявленный токен в той же транзакции, что и
+создаёт новый. Старый перестаёт работать немедленно.
 
-Check out a few resources that may come in handy when working with NestJS:
+**Обнаружение повторного использования.** Строка в `refresh_tokens` не удаляется, у неё
+проставляется `revoked_at`. Предъявление уже отозванного токена означает, что он есть у двоих,
+и гасит всю сессию целиком — включая токены, выданные тому, кто успел первым. Защита двойная:
+явная проверка в сервисе и условие `WHERE revoked_at IS NULL` внутри `UPDATE`, которое
+закрывает гонку двух одновременных обменов.
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+**Хранение refresh.** В базе лежит SHA-256 от токена, а не сам токен: утечка дампа не даёт
+рабочих сессий.
 
-## Support
+**Раздельные секреты.** Access и refresh подписываются разными ключами, поэтому refresh-токен
+не проходит на защищённом маршруте. Совпадение секретов отклоняется схемой окружения при старте.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+**Отзыв выданных токенов.** JWT проверяется без обращения к базе, поэтому отменить его нельзя —
+нужен список отозванных. В Redis два вида ключей: `denylist:<jti>` для конкретного токена и
+`revoked-session:<sid>` для всей сессии. TTL равен сроку жизни access-токена: после его
+истечения ключ бесполезен.
 
-## Stay in touch
+**Один вход — одна сессия.** `sid` присваивается при входе и переживает всю цепочку обменов.
+Благодаря этому выход гасит сессию целиком, а на других устройствах не сказывается.
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+**Выход не проигрывает гонку обновлению токена.** Если выход и обмен refresh-токена идут
+одновременно, `UPDATE` выхода может взять снимок базы до того, как ротация вставит новую
+строку, и пропустить её: после успешного выхода остался бы рабочий refresh. Поэтому отзыв
+сначала ставит отметку в Redis и только потом пишет в базу, а обмен после ротации проверяет
+эту отметку. Отметка есть — обмен сам гасит сессию и отвечает 401. Отметки нет — значит,
+`UPDATE` выхода ещё не начался и новую строку увидит. Порядок закреплён модульными тестами.
 
-## License
+**Вход не проигрывает гонку смене роли.** Вход читает пользователя, проверяет пароль (argon2
+медленный намеренно) и только потом создаёт сессию. Если за это время администратора понизили,
+сменили пароль или удалили аккаунт, отзыв всех сессий не увидит новую, а в access-токене
+останется старая роль. Поэтому после создания сессии пользователь перечитывается: роль или хеш
+пароля поменялись — сессия гасится сразу. Не поменялись — изменение закоммитится позже, а
+`UsersService` всегда сначала меняет пользователя и только потом отзывает сессии, так что
+отзыв новую сессию увидит.
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+**Сессии отзываются при смене пароля и роли.** Роль вшита в access-токен и проверяется из него;
+без отзыва понижённый администратор сохранял бы права до истечения токена.
+
+**Мягкое удаление.** `deleted_at` вместо `DELETE`. Уникальность логина и email обеспечивают
+частичные индексы с условием `WHERE deleted_at IS NULL`, поэтому логин удалённого пользователя
+освобождается, а живые дубликаты по-прежнему невозможны.
+
+**Уникальность проверяет база.** Предварительный `SELECT` не спасает от гонки: несколько
+одновременных регистраций проходят проверку и всё равно сталкиваются на индексе. Код `23505`
+от PostgreSQL глобальный фильтр превращает в `409 Conflict`.
+
+**Email без учёта регистра.** `Vasya@Example.com` и `vasya@example.com` — один ящик. DTO
+приводит email к нижнему регистру и срезает пробелы до валидации, а уникальный индекс построен
+по `lower(email)`: дубль не пройдёт, даже если кто-то запишет адрес в обход DTO.
+
+**Единый формат ошибок.** Любое исключение приводится к `{ statusCode, error, message }`.
+Ожидаемые ситуации отдают свои коды; `500` остаётся признаком настоящей поломки, и его текст
+наружу не уходит.
+
+**`null` в необязательном поле — это 400.** `@IsOptional()` пропускает не только отсутствующее
+поле, но и `null`, который потом упирается в `NOT NULL` колонку и даёт 500. Вместо него
+используется `@IsOptionalNotNull()`, пропускающий только `undefined`. DTO обновления берут
+поля из `RegisterDto` через `PickType` + `PartialType`, и у `PartialType` обязательно указано
+`{ skipNullProperties: false }`: по умолчанию он вешает тот самый `@IsOptional()`.
+
+**Пустой `PATCH` — тоже 400.** `{}` проходит валидацию DTO, где все поля необязательные, но
+ничего не меняет. `NonEmptyBodyPipe` отклоняет такое тело, чтобы ошибка клиента не выглядела
+успехом.
+
+**Неразличимые отказы.** Неверный пароль и несуществующий логин дают побайтово одинаковый ответ.
+Все причины отказа в `/auth/refresh` — тоже. Иначе по разнице ответов можно перебором выяснять,
+какие логины заняты.
+
+**Разные DTO для разных прав.** `UpdateProfileDto` не содержит полей `role` и `login`, поэтому
+повысить себе права через свой профиль невозможно структурно, а не за счёт проверки в сервисе.
+
+**Лимиты в одном месте.** Длины полей, возраст и пагинация лежат в `users.constants.ts`, а
+Swagger и валидаторы берут их оттуда: документация не может разойтись с реальной проверкой.
+Миграции эти константы не импортируют — схема меняется только новой миграцией.
+
+**Логи без секретов.** Регистрация, начало сессии и отзыв сессий пишутся в лог с `userId` и
+`sid`, повторное использование refresh-токена — с уровнем `warn`. Пароли, токены, логины и
+email в лог не попадают.
+
+## Структура
+
+```
+src/
+├── common/
+│   ├── decorators/      @IsOptionalNotNull
+│   ├── filters/         глобальный фильтр исключений
+│   └── pipes/           NonEmptyBodyPipe
+├── config/              схема окружения (zod) и конфиги по блокам
+├── database/            подключение Kysely, типы таблиц, миграции
+└── modules/
+    ├── auth/            регистрация, вход, токены, guard'ы, декораторы
+    ├── sessions/        refresh-токены, ротация, отзыв через Redis
+    └── users/           профиль, список, администрирование, сидер
+```
+
+Контроллеры только принимают запрос и вызывают сервис. Обращения к базе собраны в репозиториях.
+`any` в коде не используется.
