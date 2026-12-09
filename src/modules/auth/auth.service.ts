@@ -71,6 +71,13 @@ export class AuthService {
       expiresAt: issued.refreshExpiresAt,
     });
 
+    const fresh = await this.users.findById(user.id);
+
+    if (!fresh || fresh.role !== user.role || fresh.password_hash !== user.password_hash) {
+      await this.sessions.revokeSession(issued.sessionId);
+      throw new UnauthorizedException('User data has changed');
+    }
+
     return { access_token: issued.access_token, refresh_token: issued.refresh_token };
   }
 

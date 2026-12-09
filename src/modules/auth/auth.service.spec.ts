@@ -75,4 +75,33 @@ describe('AuthService: гонки с отзывом сессий', () => {
     });
     expect(sessions.revokeSession).not.toHaveBeenCalled();
   });
+
+  // Simulated: a role change, password change or deletion committed between the first read
+  // of the user and the insert of the new session.
+  it.each([
+    ['понизили роль', { ...user, role: 'admin' } as UserRow],
+    ['сменили пароль', { ...user, password_hash: 'old-hash' } as UserRow],
+  ])(
+    'при входе отвечает 401 и гасит новую сессию, если пользователю %s',
+    async (_case, readBefore) => {
+      await expect(service.startSession(readBefore)).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(refreshTokens.insert).toHaveBeenCalled();
+      expect(sessions.revokeSession).toHaveBeenCalledWith(SID);
+    },
+  );
+
+  it('при входе отвечает 401, если пользователя удалили', async () => {
+    users.findById.mockResolvedValue(undefined);
+
+    await expect(service.startSession(user)).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(sessions.revokeSession).toHaveBeenCalledWith(SID);
+  });
+
+  it('при входе выдаёт пару, если пользователь не менялся', async () => {
+    await expect(service.startSession(user)).resolves.toEqual({
+      access_token: 'new-access',
+      refresh_token: 'new-refresh',
+    });
+    expect(sessions.revokeSession).not.toHaveBeenCalled();
+  });
 });
