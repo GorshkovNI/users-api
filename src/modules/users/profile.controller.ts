@@ -15,7 +15,7 @@ export class ProfileController {
   @Get('my')
   @ApiOperation({ summary: 'Get own profile' })
   @ApiResponse({ status: 200, type: UserProfileDto })
-  @ApiResponse({ status: 401, description: 'Access token is missing, invalid or revorked' })
+  @ApiResponse({ status: 401, description: 'Access token is missing, invalid or revoked' })
   getMyProfile(@CurrentUser() user: AuthenticatedUser): Promise<UserProfileDto> {
     return this.users.getProfile(user.id);
   }

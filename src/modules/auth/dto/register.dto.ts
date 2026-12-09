@@ -3,16 +3,16 @@ import { IsEmail, IsInt, IsString, Length, Max, MaxLength, Min } from 'class-val
 import { IsOptionalNotNull } from '../../../common/decorators/is-optional-not-null';
 
 export class RegisterDto {
-  @ApiProperty({ example: 'vasya', minLength: 3, maxLength: 20 })
+  @ApiProperty({ example: 'vasya', minLength: 3, maxLength: 50 })
   @IsString()
   @Length(3, 50)
   login!: string;
 
-  @ApiProperty({ example: 'vasya@exapmle.com' })
+  @ApiProperty({ example: 'vasya@example.com' })
   @IsEmail()
   email!: string;
 
-  @ApiProperty({ example: 'super-secret-1', minLength: 8 })
+  @ApiProperty({ example: 'super-secret-1', minLength: 8, maxLength: 72 })
   @IsString()
   @Length(8, 72)
   password!: string;
