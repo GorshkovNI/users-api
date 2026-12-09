@@ -2,34 +2,53 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEmail, IsInt, IsString, Length, Max, MaxLength, Min } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { IsOptionalNotNull } from '../../../common/decorators/is-optional-not-null';
+import { USER_LIMITS } from '../../users/users.constants';
 
 export class RegisterDto {
-  @ApiProperty({ example: 'vasya', minLength: 3, maxLength: 50 })
+  @ApiProperty({
+    example: 'vasya',
+    minLength: USER_LIMITS.loginMin,
+    maxLength: USER_LIMITS.loginMax,
+  })
   @IsString()
-  @Length(3, 50)
+  @Length(USER_LIMITS.loginMin, USER_LIMITS.loginMax)
   login!: string;
 
-  @ApiProperty({ example: 'vasya@example.com' })
+  @ApiProperty({
+    example: 'vasya@example.com',
+  })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
   @IsEmail()
   email!: string;
 
-  @ApiProperty({ example: 'super-secret-1', minLength: 8, maxLength: 72 })
+  @ApiProperty({
+    example: 'super-secret-1',
+    minLength: USER_LIMITS.passwordMin,
+    maxLength: USER_LIMITS.passwordMax,
+  })
   @IsString()
-  @Length(8, 72)
+  @Length(USER_LIMITS.passwordMin, USER_LIMITS.passwordMax)
   password!: string;
 
-  @ApiProperty({ example: 25, minimum: 14, maximum: 120 })
+  @ApiProperty({
+    example: 25,
+    minimum: USER_LIMITS.ageMin,
+    maximum: USER_LIMITS.ageMax,
+  })
   @IsInt()
-  @Min(14)
-  @Max(120)
+  @Min(USER_LIMITS.ageMin)
+  @Max(USER_LIMITS.ageMax)
   age!: number;
 
-  @ApiPropertyOptional({ example: 'I like ...', maxLength: 1000, default: '' })
+  @ApiPropertyOptional({
+    example: 'I like ...',
+    maxLength: USER_LIMITS.aboutMax,
+    default: '',
+  })
   @IsOptionalNotNull()
   @IsString()
-  @MaxLength(1000)
+  @MaxLength(USER_LIMITS.aboutMax)
   about?: string;
 }

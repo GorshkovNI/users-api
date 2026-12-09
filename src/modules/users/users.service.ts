@@ -8,6 +8,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { SessionsService } from '../sessions/sessions.service';
 import { AdminUpdateUserDto } from '../auth/dto/admin-update-user.dto';
 import { PasswordHasher } from './password.hasher';
+import { USER_ERRORS } from './users.constants';
 
 @Injectable()
 export class UsersService {
@@ -21,7 +22,7 @@ export class UsersService {
     const user = await this.users.findById(id);
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(USER_ERRORS.notFound);
     }
 
     return toUserProfile(user);
@@ -43,14 +44,14 @@ export class UsersService {
     const user = await this.users.findById(id);
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(USER_ERRORS.notFound);
     }
 
     const data: UpdateUserData = { email: dto.email, age: dto.age, about: dto.about };
 
     if (dto.password !== undefined) {
       if (!(await this.passwordHasher.verify(user.password_hash, dto.currentPassword ?? ''))) {
-        throw new UnauthorizedException('Current password is wrong');
+        throw new UnauthorizedException(USER_ERRORS.wrongCurrentPassword);
       }
 
       data.passwordHash = await this.passwordHasher.hash(dto.password);
@@ -59,7 +60,7 @@ export class UsersService {
     const updated = await this.users.update(id, data);
 
     if (!updated) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(USER_ERRORS.notFound);
     }
 
     if (data.passwordHash !== undefined) {
@@ -78,7 +79,7 @@ export class UsersService {
     });
 
     if (!updated) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(USER_ERRORS.notFound);
     }
 
     if (dto.role !== undefined) {
@@ -92,7 +93,7 @@ export class UsersService {
     const deleted = await this.users.softDelete(id);
 
     if (!deleted) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(USER_ERRORS.notFound);
     }
 
     await this.sessions.revokeAllForUsers(id);

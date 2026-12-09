@@ -1,23 +1,28 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { PAGINATION, USER_LIMITS } from '../users.constants';
 
 export class ListUsersQueryDto {
-  @ApiPropertyOptional({ minimum: 1, default: 1 })
+  @ApiPropertyOptional({ minimum: 1, default: PAGINATION.defaultPage })
   @IsOptional()
   @IsInt()
   @Min(1)
-  page: number = 1;
+  page: number = PAGINATION.defaultPage;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
+  @ApiPropertyOptional({
+    minimum: 1,
+    maximum: PAGINATION.maxLimit,
+    default: PAGINATION.defaultLimit,
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(100)
-  limit: number = 20;
+  @Max(PAGINATION.maxLimit)
+  limit: number = PAGINATION.defaultLimit;
 
   @ApiPropertyOptional({ example: 'vas', description: 'Case-insensitive substring match' })
   @IsOptional()
   @IsString()
-  @MaxLength(50)
+  @MaxLength(USER_LIMITS.loginMax)
   login?: string;
 }

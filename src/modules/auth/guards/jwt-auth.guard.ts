@@ -5,6 +5,7 @@ import type { FastifyRequest } from 'fastify';
 import { AccessPayload, AuthenticatedUser } from '../auth.types';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
+import { AUTH_ERRORS } from '../auth.constants';
 
 export type RequestWithUser = FastifyRequest & { user: AuthenticatedUser };
 
@@ -30,7 +31,7 @@ export class JwtAuthGuard implements CanActivate {
     const token = this.extractToken(request);
 
     if (!token) {
-      throw new UnauthorizedException('Access token is missing');
+      throw new UnauthorizedException(AUTH_ERRORS.tokenMissing);
     }
 
     let payload: AccessPayload;
@@ -38,11 +39,11 @@ export class JwtAuthGuard implements CanActivate {
     try {
       payload = await this.tokens.verifyAccess(token);
     } catch {
-      throw new UnauthorizedException('Access token is invalid or expired');
+      throw new UnauthorizedException(AUTH_ERRORS.tokenInvalid);
     }
 
     if (await this.revocation.isRevoked(payload.jti, payload.sid)) {
-      throw new UnauthorizedException('Session is revoked');
+      throw new UnauthorizedException(AUTH_ERRORS.sessionRevoked);
     }
 
     request.user = {

@@ -19,6 +19,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { AdminUpdateUserDto } from '../auth/dto/admin-update-user.dto';
 import { UserProfileDto } from './dto/user-profile.dto';
+import { USER_ERRORS } from './users.constants';
 import { NonEmptyBodyPipe } from '../../common/pipes/non-empty-body.pipe';
 
 @ApiTags('users')
@@ -42,7 +43,7 @@ export class UsersController {
   @ApiResponse({ status: 200, type: UserProfileDto })
   @ApiResponse({ status: 400, description: 'Validation failed or body has no fields to update' })
   @ApiResponse({ status: 403, description: 'Admin role required' })
-  @ApiResponse({ status: 404, description: 'User not found' })
+  @ApiResponse({ status: 404, description: USER_ERRORS.notFound })
   @ApiResponse({ status: 409, description: 'Email is already taken' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -57,7 +58,7 @@ export class UsersController {
   @ApiOperation({ summary: 'Soft-delete any user (admin only)' })
   @ApiResponse({ status: 204, description: 'User deleted, sessions revoked' })
   @ApiResponse({ status: 403, description: 'Admin role required' })
-  @ApiResponse({ status: 404, description: 'User not found' })
+  @ApiResponse({ status: 404, description: USER_ERRORS.notFound })
   remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.users.deleteUser(id);
   }

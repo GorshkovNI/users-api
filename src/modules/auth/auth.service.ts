@@ -6,6 +6,7 @@ import type { UserRow } from '../../database/database.types';
 import { TokenService } from './token.service';
 import { SessionsService } from '../sessions/sessions.service';
 import { PasswordHasher } from '../users/password.hasher';
+import { AUTH_ERRORS } from './auth.constants';
 
 export type RegisterInput = {
   login: string;
@@ -20,9 +21,6 @@ export type LoginInput = {
   password: string;
 };
 
-const INVALID_CREDENTIALS = 'Invalid login or password';
-const INVALID_REFRESH = 'Refresh token is invalid, expired or already used';
-
 @Injectable()
 export class AuthService {
   constructor(
@@ -35,7 +33,7 @@ export class AuthService {
 
   async register(input: RegisterInput): Promise<TokenPair> {
     if (await this.users.existsByLoginOrEmail(input.login, input.email)) {
-      throw new ConflictException('User with this login or email already exists');
+      throw new ConflictException(AUTH_ERRORS.alreadyExists);
     }
 
     const user = await this.users.create({
@@ -53,7 +51,7 @@ export class AuthService {
     const user = await this.users.findByLogin(input.login);
 
     if (!user || !(await this.passwordHasher.verify(user.password_hash, input.password))) {
-      throw new UnauthorizedException(INVALID_CREDENTIALS);
+      throw new UnauthorizedException(AUTH_ERRORS.invalidCredentials);
     }
 
     return this.startSession(user);
@@ -75,7 +73,7 @@ export class AuthService {
 
     if (!fresh || fresh.role !== user.role || fresh.password_hash !== user.password_hash) {
       await this.sessions.revokeSession(issued.sessionId);
-      throw new UnauthorizedException('User data has changed');
+      throw new UnauthorizedException(AUTH_ERRORS.userChanged);
     }
 
     return { access_token: issued.access_token, refresh_token: issued.refresh_token };
@@ -87,28 +85,28 @@ export class AuthService {
     try {
       payload = await this.tokens.verifyRefresh(refreshToken);
     } catch {
-      throw new UnauthorizedException(INVALID_REFRESH);
+      throw new UnauthorizedException(AUTH_ERRORS.invalidRefresh);
     }
 
     const stored = await this.refreshTokens.findByJti(payload.jti);
 
     if (!stored) {
-      throw new UnauthorizedException(INVALID_REFRESH);
+      throw new UnauthorizedException(AUTH_ERRORS.invalidRefresh);
     }
 
     if (stored.revoked_at !== null) {
       await this.sessions.revokeSession(stored.session_id);
-      throw new UnauthorizedException(INVALID_REFRESH);
+      throw new UnauthorizedException(AUTH_ERRORS.invalidRefresh);
     }
 
     if (stored.token_hash !== this.tokens.hash(refreshToken)) {
-      throw new UnauthorizedException(INVALID_REFRESH);
+      throw new UnauthorizedException(AUTH_ERRORS.invalidRefresh);
     }
 
     const user = await this.users.findById(payload.sub);
 
     if (!user) {
-      throw new UnauthorizedException(INVALID_REFRESH);
+      throw new UnauthorizedException(AUTH_ERRORS.invalidRefresh);
     }
 
     const subject: TokenSubject = { id: user.id, login: user.login, role: user.role };
@@ -124,7 +122,7 @@ export class AuthService {
 
     if (!rotated || (await this.sessions.isRevoked(stored.session_id))) {
       await this.sessions.revokeSession(stored.session_id);
-      throw new UnauthorizedException(INVALID_REFRESH);
+      throw new UnauthorizedException(AUTH_ERRORS.invalidRefresh);
     }
 
     return { access_token: issued.access_token, refresh_token: issued.refresh_token };
