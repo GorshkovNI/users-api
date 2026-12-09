@@ -59,13 +59,7 @@ describe('UsersService: изменение пользователя раньше
     expect(calls).toEqual(['user', 'revoke']);
   });
 
-  it('удаление своего аккаунта', async () => {
-    await service.deleteProfile(user.id);
-
-    expect(calls).toEqual(['user', 'revoke']);
-  });
-
-  it('удаление админом', async () => {
+  it('удаление', async () => {
     await service.deleteUser(user.id);
 
     expect(calls).toEqual(['user', 'revoke']);

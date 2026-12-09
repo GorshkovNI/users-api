@@ -38,6 +38,6 @@ export class ProfileController {
   @ApiResponse({ status: 204, description: 'Account deleted, all sessions revoked' })
   @ApiResponse({ status: 401, description: 'Access token is missing, invalid or revoked' })
   deleteMyProfile(@CurrentUser() user: AuthenticatedUser): Promise<void> {
-    return this.users.deleteProfile(user.id);
+    return this.users.deleteUser(user.id);
   }
 }

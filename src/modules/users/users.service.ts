@@ -69,16 +69,6 @@ export class UsersService {
     return toUserProfile(updated);
   }
 
-  async deleteProfile(id: string): Promise<void> {
-    const deleted = await this.users.softDelete(id);
-
-    if (!deleted) {
-      throw new NotFoundException('User not found');
-    }
-
-    await this.sessions.revokeAllForUsers(id);
-  }
-
   async updateUser(id: string, dto: AdminUpdateUserDto): Promise<UserProfileDto> {
     const updated = await this.users.update(id, {
       email: dto.email,
