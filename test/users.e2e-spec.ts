@@ -193,6 +193,27 @@ describe('Users (e2e)', () => {
         .expect(400);
     });
 
+    it('отвечает 400 на пустое тело и не трогает updated_at', async () => {
+      const pair = await signUp('alpha');
+      const before = await http()
+        .get('/profile/my')
+        .set('Authorization', auth(pair.access_token))
+        .expect(200);
+
+      await http()
+        .patch('/profile/my')
+        .set('Authorization', auth(pair.access_token))
+        .send({})
+        .expect(400);
+
+      const after = await http()
+        .get('/profile/my')
+        .set('Authorization', auth(pair.access_token))
+        .expect(200);
+
+      expect(after.body.updated_at).toBe(before.body.updated_at);
+    });
+
     it('отвечает 400 на null в необязательном поле, а не 500', async () => {
       const pair = await signUp('alpha');
 
@@ -318,6 +339,18 @@ describe('Users (e2e)', () => {
 
       expect(response.body.age).toBe(40);
       expect(response.body.about).toBe('edited by admin');
+    });
+
+    it('отвечают 400 на пустое тело', async () => {
+      const admin = await signUpAdmin('root');
+      await signUp('alpha');
+      const victimId = await idOf(admin.access_token, 'alpha');
+
+      await http()
+        .patch(`/users/${victimId}`)
+        .set('Authorization', auth(admin.access_token))
+        .send({})
+        .expect(400);
     });
 
     it('отвечают 400 на null в необязательном поле', async () => {

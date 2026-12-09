@@ -5,6 +5,7 @@ import { UserProfileDto } from './dto/user-profile.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { NonEmptyBodyPipe } from '../../common/pipes/non-empty-body.pipe';
 
 @ApiTags('profile')
 @ApiBearerAuth()
@@ -23,11 +24,12 @@ export class ProfileController {
   @Patch('my')
   @ApiOperation({ summary: 'Update own profile' })
   @ApiResponse({ status: 200, type: UserProfileDto })
+  @ApiResponse({ status: 400, description: 'Validation failed or body has no fields to update' })
   @ApiResponse({ status: 401, description: 'Token is invalid or current password is wrong' })
   @ApiResponse({ status: 409, description: 'Email is already taken' })
   updateMyProfile(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: UpdateProfileDto,
+    @Body(NonEmptyBodyPipe) dto: UpdateProfileDto,
   ): Promise<UserProfileDto> {
     return this.users.updateProfile(user.id, dto);
   }

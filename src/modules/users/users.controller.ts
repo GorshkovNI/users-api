@@ -19,6 +19,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { AdminUpdateUserDto } from '../auth/dto/admin-update-user.dto';
 import { UserProfileDto } from './dto/user-profile.dto';
+import { NonEmptyBodyPipe } from '../../common/pipes/non-empty-body.pipe';
 
 @ApiTags('users')
 @ApiBearerAuth()
@@ -39,12 +40,13 @@ export class UsersController {
   @Roles('admin')
   @ApiOperation({ summary: 'Update any user (admin only)' })
   @ApiResponse({ status: 200, type: UserProfileDto })
+  @ApiResponse({ status: 400, description: 'Validation failed or body has no fields to update' })
   @ApiResponse({ status: 403, description: 'Admin role required' })
   @ApiResponse({ status: 404, description: 'User not found' })
   @ApiResponse({ status: 409, description: 'Email is already taken' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: AdminUpdateUserDto,
+    @Body(NonEmptyBodyPipe) dto: AdminUpdateUserDto,
   ): Promise<UserProfileDto> {
     return this.users.updateUser(id, dto);
   }
